@@ -1,0 +1,11 @@
+rules:
+  - type: brute_force
+    threshold: 5
+    window_minutes: 10
+    severity: high
+  - type: success_after_failures
+    threshold: 5
+    window_minutes: 10
+    severity: critical
+  - type: root_login
+    severity: high
