@@ -1,7 +1,7 @@
 from datetime import datetime, timedelta
 
 from siem.parsers import Event, parse_line
-from siem.rules import BruteForce, RootLogin, SuccessAfterFailures
+from siem.rules import BruteForce, NewIPForUser, RootLogin, SuccessAfterFailures
 
 T0 = datetime(2026, 11, 20, 10, 0, 0)
 
@@ -34,3 +34,20 @@ def test_success_after_failures():
 
 def test_root_login():
     assert len(RootLogin().run([ev(0, outcome="success", user="root")])) == 1
+
+
+def test_new_ip_for_known_user_alerts():
+    history = [ev(i * 60, "success", "alice", "10.0.0.12") for i in range(3)]
+    new_login = ev(500, "success", "alice", "45.33.32.156")
+    alerts = NewIPForUser(min_history=3).run(history + [new_login])
+    assert len(alerts) == 1 and alerts[0].ip == "45.33.32.156"
+
+
+def test_new_ip_ignored_without_history():
+    events = [ev(0, "success", "alice", "10.0.0.12"), ev(60, "success", "alice", "45.33.32.156")]
+    assert NewIPForUser(min_history=3).run(events) == []
+
+
+def test_known_ip_does_not_alert():
+    events = [ev(i * 60, "success", "alice", "10.0.0.12") for i in range(6)]
+    assert NewIPForUser(min_history=3).run(events) == []
