@@ -9,3 +9,6 @@ rules:
     severity: critical
   - type: root_login
     severity: high
+  - type: new_ip_for_user
+    min_history: 3
+    severity: medium

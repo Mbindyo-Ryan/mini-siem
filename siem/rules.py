@@ -95,4 +95,34 @@ class RootLogin:
         ]
 
 
-RULE_TYPES = {c.name: c for c in (BruteForce, SuccessAfterFailures, RootLogin)}
+class NewIPForUser:
+    """Successful login from an IP this user has never logged in from before.
+    Only fires once the user has some history, so brand-new accounts don't
+    alert on their first logins. MITRE T1078 (valid accounts)."""
+    name = "new_ip_for_user"
+
+    def __init__(self, min_history=3, severity="medium"):
+        self.min_history = min_history
+        self.severity = severity
+
+    def run(self, events: List[Event]) -> List[Alert]:
+        seen = defaultdict(set)
+        count = defaultdict(int)
+        alerts = []
+        for e in events:
+            if e.outcome != "success":
+                continue
+            if e.ip not in seen[e.user] and count[e.user] >= self.min_history:
+                alerts.append(Alert(
+                    self.name, self.severity, e.timestamp, e.ip, e.user,
+                    f"first login for {e.user} from this IP "
+                    f"({len(seen[e.user])} known IPs, {count[e.user]} prior logins)",
+                    "T1078"))
+            seen[e.user].add(e.ip)
+            count[e.user] += 1
+        return alerts
+
+
+RULE_TYPES = {
+    c.name: c for c in (BruteForce, SuccessAfterFailures, RootLogin, NewIPForUser)
+}
