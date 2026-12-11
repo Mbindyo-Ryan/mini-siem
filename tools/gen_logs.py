@@ -38,8 +38,10 @@ for i in range(3):
 # 4. Direct root login
 add(start + timedelta(hours=20), "Accepted password for root from 192.0.2.99 port 44444 ssh2")
 
+# 5. Known user suddenly logging in from an unfamiliar IP
+add(start + timedelta(hours=40), "Accepted publickey for alice from 45.33.32.156 port 47000 ssh2")
+
 lines.sort(key=lambda x: x[0])
 with open("sample_logs/auth.log", "w") as fh:
     fh.write("\n".join(l for _, l in lines) + "\n")
 print(f"wrote {len(lines)} lines to sample_logs/auth.log")
-
